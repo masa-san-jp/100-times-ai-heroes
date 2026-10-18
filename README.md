@@ -2,6 +2,12 @@
 ![20240915-100-TIMES-AI-HEROES-v1 0-1920](https://github.com/user-attachments/assets/4bedc96b-0139-4838-8fe9-251ddee41220)
 - Winner of the Special Jury Award at the 3rd AI Art Grand Prix
 
+## 作品のコンセプト・制作背景
+
+「願望・能力・役割」の組み合わせからキャラクターを生み出す考え方や、生成AIによるアイデアの拡張、作品の画像ギャラリーをnoteの記事で紹介しています。
+
+→ [生成AIを活かしてキャラクター創出の生産性を100倍に：100 TIMES AI HEROESができるまで](https://note.com/masa_san_jp/n/naa7eaadc5054)
+
 ## このリポジトリは何か
 
 100 TIMES AI HEROESは、キャラクターの設定（名前、プロフィール、決め台詞、能力、役割）を生成し、必要に応じて全身キャラクター画像まで作るローカルAIパイプラインです。
