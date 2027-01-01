@@ -118,16 +118,11 @@ def _start_comfyui() -> Optional[subprocess.Popen]:
     return process
 
 
-def _provider_is_openai(generator_args: Sequence[str]) -> bool:
-    if os.environ.get("LLM_PROVIDER", "ollama").lower() == "openai":
-        return True
-    if "--provider=openai" in generator_args:
-        return True
-    try:
-        index = generator_args.index("--provider")
-    except ValueError:
-        return False
-    return generator_args[index + 1 : index + 2] == ["openai"]
+def _selected_provider(generator_args: Sequence[str]) -> str:
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("--provider", default=os.getenv("LLM_PROVIDER", "ollama"))
+    args, _ = parser.parse_known_args(generator_args)
+    return args.provider.strip().lower()
 
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
@@ -160,8 +155,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         wants_images = "--generate-images" in generator_args or os.environ.get(
             "GENERATE_IMAGES", "false"
         ).lower() in {"1", "true", "yes", "on"}
-        wants_openai = _provider_is_openai(generator_args)
-        if not args.no_ollama and not wants_openai:
+        # 互換サーバは生成側が CSV 作成前に /models を確認する。
+        if not args.no_ollama and _selected_provider(generator_args) == "ollama":
             _start_ollama()
         if wants_images:
             if args.no_comfyui:

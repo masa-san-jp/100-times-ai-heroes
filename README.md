@@ -38,6 +38,7 @@ Windowsでは `python3` を `python` または `py` に読み替えてくださ�
 |---|---|---|
 | テキストだけ | `python3 run_local.py --iterations 1` | Ollama（localhost） |
 | テキスト + 画像 | `python3 run_local.py --iterations 1 --generate-images` | Ollama + ComfyUI（localhost） |
+| vLLMなどでテキスト生成 | `python3 run_local.py --provider openai-compatible --iterations 1` | 指定した互換サーバ（設定は下記） |
 | OpenAIでテキスト生成 | `python3 run_local.py --provider openai --iterations 1` | OpenAI API（明示指定時のみ） |
 | 画像モデル比較 | `python3 tools/benchmark_image_models.py` | ComfyUI（localhost） |
 
@@ -427,6 +428,24 @@ python tools/benchmark_image_models.py \
 - 起動後に接続できない: `.runtime/ollama.log` または `.runtime/comfyui.log` を確認します。ComfyUIは `127.0.0.1:8188` のみで待ち受けます。
 - メモリ不足: `.env` の `MINIMUM_AVAILABLE_MEMORY_PERCENT` を上げ、`--iterations 1` で確認します。複数モデルの同時ロードは行いません。
 
+### vLLM などの OpenAI 互換サーバでテキストを生成する
+
+すでに起動したサーバで、`GET /v1/models` の一覧に表示される **id** を指定します。
+たとえば、公開名が `local-model` の場合は次のように実行します。
+
+```bash
+export LLM_PROVIDER=openai-compatible
+export OPENAI_BASE_URL=http://127.0.0.1:8000/v1
+export OPENAI_MODEL=local-model
+python3 setup_local.py --skip-images
+python3 run_local.py --iterations 1
+```
+
+- セットアップでは追加の依存関係を導入してモデル一覧を確認します。生成時にも CSV 作成前に確認します。`--model` があればその値を優先します。Ollama の起動やモデルのダウンロードは行いません。
+- URL は `/chat/completions` を含めずに指定します。認証が必要なら互換サーバ専用の `OPENAI_COMPAT_API_KEY` を環境変数に設定してください。未指定時はダミー値を使います。`OPENAI_API_KEY` は流用しません。
+- 外部サーバにはプロンプトと生成中の設定が送信されます。ローカル以外は HTTPS が必要です。通信失敗時の自動再送や他のサーバへの切り替えは行いません。
+- 上の例から戻すには `unset LLM_PROVIDER OPENAI_BASE_URL OPENAI_MODEL OPENAI_COMPAT_API_KEY` を実行します。`.env` で設定した場合はそちらも戻してください。特に `OPENAI_BASE_URL` は通常の OpenAI SDK にも影響します。
+
 ### Optional cloud LLM
 
 クラウドLLMを使う場合だけ、追加依存関係を導入してproviderを明示します。画像生成を併用する場合も、画像はlocalhostのComfyUIで生成されます。
@@ -437,7 +456,7 @@ python3 setup_local.py --skip-ollama --skip-images --with-cloud
 OPENAI_API_KEY=... python3 run_local.py --provider openai --iterations 1
 ```
 
-`--provider`を省略した場合はOllamaが使われます。クラウドLLMを使う場合でも、`--generate-images`の画像生成先はlocalhostのComfyUIです。
+`--provider`を省略した場合は`LLM_PROVIDER`（既定はOllama）が使われます。クラウドLLMを使う場合でも、`--generate-images`の画像生成先はlocalhostのComfyUIです。
 
 ### 開発者向け: テストの実行
 

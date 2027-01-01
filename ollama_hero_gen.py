@@ -3,7 +3,7 @@
 
 既定では、ローカルCSVとlocalhost上のOllamaだけを使用します。
 画像生成は --generate-images を指定した場合だけ、localhost上のComfyUIを使用します。
-クラウドLLMは --provider openai を明示した場合だけ有効になります。
+既定は Ollama。OpenAI と互換サーバは明示指定時のみ使用します。
 """
 
 from __future__ import annotations
@@ -147,14 +147,14 @@ class Config:
         load_dotenv()
 
         provider = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
-        if provider not in {"ollama", "openai"}:
+        if provider not in {"ollama", "openai", "openai-compatible"}:
             raise ProviderConfigError(
-                f"Unsupported LLM_PROVIDER: {provider}. Use ollama or openai."
+                f"Unsupported LLM_PROVIDER: {provider}. Use ollama, openai or openai-compatible."
             )
 
         ollama_model = os.getenv("OLLAMA_MODEL", "gpt-oss:20b")
         openai_model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-        selected_model = openai_model if provider == "openai" else ollama_model
+        selected_model = openai_model if provider in {"openai", "openai-compatible"} else ollama_model
 
         model_profile_id = os.getenv(
             "COMFYUI_MODEL_PROFILE", "qwen-image-2.1-turbo"
@@ -376,10 +376,14 @@ class OpenAIInference:
 def create_text_generator(config: Config) -> TextGenerator:
     if config.provider == "ollama":
         return OllamaInference(config)
+    if config.provider == "openai-compatible":
+        from compatible_llm import CompatibleInference
+
+        return CompatibleInference(config.model, OllamaInference.SYSTEM_PROMPT)
     if config.provider == "openai":
         return OpenAIInference(config)
     raise ProviderConfigError(
-        f"Unsupported provider: {config.provider}. Use ollama or openai."
+        f"Unsupported provider: {config.provider}. Use ollama, openai or openai-compatible."
     )
 
 
@@ -1360,7 +1364,7 @@ def main(
             overrides["model"] = model
         if provider is not None:
             overrides["provider"] = provider
-            if provider == "openai" and model is None:
+            if provider in {"openai", "openai-compatible"} and model is None:
                 overrides["model"] = config.openai_model
             if provider == "ollama" and model is None:
                 overrides["model"] = os.getenv("OLLAMA_MODEL", "gpt-oss:20b")
@@ -1417,7 +1421,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--provider",
-        choices=["ollama", "openai"],
+        choices=["ollama", "openai", "openai-compatible"],
         default=None,
         help="LLMプロバイダー（既定: .envのLLM_PROVIDER、未設定時ollama）",
     )

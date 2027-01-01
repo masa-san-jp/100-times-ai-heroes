@@ -8,7 +8,7 @@ PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJECT_ROOT"
 
 echo "======================================"
-echo "100 Times AI Heroes - Ollama Setup"
+echo "100 Times AI Heroes - Setup"
 echo "======================================"
 
 # .envは実行せず、指定キーの値だけを読み取る
@@ -48,8 +48,13 @@ else
 fi
 # ollama CLI reads OLLAMA_HOST, so point it at the same host we check.
 export OLLAMA_HOST="$OLLAMA_URL"
-echo "  Model: $MODEL"
-echo "  Host: $OLLAMA_URL"
+PROVIDER="${LLM_PROVIDER:-$(read_env_value LLM_PROVIDER .env)}"
+if [ "$PROVIDER" = "openai-compatible" ]; then
+    echo "  Provider: $PROVIDER"
+else
+    echo "  Model: $MODEL"
+    echo "  Host: $OLLAMA_URL"
+fi
 
 # 2. Python環境確認
 echo ""
@@ -87,6 +92,14 @@ if [ -f "requirements-dev.txt" ]; then
     echo "  OK: Dependencies installed in .venv"
 else
     echo "  SKIP: requirements-dev.txt not found"
+fi
+
+# 互換サーバ経路では Ollama の導入・起動・モデル取得は不要
+if [ "$PROVIDER" = "openai-compatible" ]; then
+    "$VENV_PYTHON" -m pip install -q -r requirements-cloud.txt
+    "$VENV_PYTHON" -m compatible_llm
+    echo "Setup complete! Run: bash run_local.sh --iterations 1"
+    exit 0
 fi
 
 # 4. Ollama確認
