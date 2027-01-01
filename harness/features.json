@@ -17,6 +17,7 @@
     {"id": "IMG004", "category": "image-model", "name": "ComfyUIモデル解放", "passes": true, "test": "test_comfyui_free_memory_calls_local_endpoint"},
     {"id": "MEM001", "category": "memory", "name": "画像生成前のメモリ安全弁", "passes": true, "test": "test_memory_guard_records_image_stage_and_stops"},
     {"id": "ERR001", "category": "error", "name": "生成失敗時の記録", "passes": true, "test": "test_generation_failure_keeps_previous_rows_and_records_error"},
-    {"id": "LLM001", "category": "provider", "name": "任意OpenAIプロバイダー", "passes": true, "test": "test_openai_provider_uses_responses_api_without_real_network"}
+    {"id": "LLM001", "category": "provider", "name": "任意OpenAIプロバイダー", "passes": true, "test": "test_openai_provider_uses_responses_api_without_real_network"},
+    {"id": "LLM002", "category": "provider", "name": "OpenAI 互換サーバのモデル確認と生成", "passes": true, "test": "test_compatible_chat"}
   ]
 }

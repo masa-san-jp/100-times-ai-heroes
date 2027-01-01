@@ -24,6 +24,7 @@ import venv
 from pathlib import Path
 from typing import Iterable, Optional, Sequence
 
+from compatible_llm import configured_provider
 from comfyui_config import (
     DEFAULT_COMFYUI_DIR as DEFAULT_COMFYUI_DIR_RELATIVE,
     resolve_comfyui_dir,
@@ -610,9 +611,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.dry_run:
             print("DRY RUN: files and external services will not be changed")
 
-        _install_project_dependencies(include_cloud=args.with_cloud, dry_run=args.dry_run)
+        compatible = configured_provider(PROJECT_ROOT) == "openai-compatible"
+        _install_project_dependencies(include_cloud=args.with_cloud or compatible, dry_run=args.dry_run)
 
-        if not args.skip_ollama:
+        if compatible:
+            _run(
+                [_python_executable(PROJECT_VENV), "-m", "compatible_llm"],
+                cwd=PROJECT_ROOT,
+                dry_run=args.dry_run,
+            )
+        elif not args.skip_ollama:
             _ensure_ollama_command(dry_run=args.dry_run, assume_yes=args.yes)
             _start_ollama(dry_run=args.dry_run)
             _ensure_ollama_model(args.llm_model, dry_run=args.dry_run, assume_yes=args.yes)
