@@ -41,6 +41,9 @@ def checked_client(model: str):
         base_url=base, timeout=120, max_retries=0,
         http_client=Client(follow_redirects=False, trust_env=not local),
     )
+    # SDK は引数が None でも OpenAI 用の環境変数を読むため、送信前に外す。
+    client.organization = None
+    client.project = None
     try:
         models = client.models.list().data
     except Exception as exc:

@@ -109,10 +109,14 @@ def test_cli_to_local_server(tmp_path, monkeypatch):
 
     pytest.importorskip("openai")
     calls = []
+    account_headers = []
     answers = iter(["Concept", "Test Name", "プロフィール", "私は進む。", "Ability", "Wish", "Role", "172"])
 
     class Server(BaseHTTPRequestHandler):
         def reply(self, payload):
+            account_headers.extend(
+                name for name in ("OpenAI-Organization", "OpenAI-Project") if name in self.headers
+            )
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
@@ -133,6 +137,8 @@ def test_cli_to_local_server(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "ollama")
     monkeypatch.setenv("OPENAI_MODEL", "ignored")
     monkeypatch.setenv("OPENAI_COMPAT_API_KEY", "test-only")
+    monkeypatch.setenv("OPENAI_ORG_ID", "other-org")
+    monkeypatch.setenv("OPENAI_PROJECT_ID", "other-project")
     monkeypatch.setattr(app, "load_dotenv", lambda: None)
     with HTTPServer(("127.0.0.1", 0), Server) as server:
         monkeypatch.setenv("OPENAI_BASE_URL", f"http://127.0.0.1:{server.server_port}/v1/")
@@ -145,6 +151,7 @@ def test_cli_to_local_server(tmp_path, monkeypatch):
             thread.join()
 
     assert [path for path, _, _ in calls] == ["/v1/models"] + ["/v1/chat/completions"] * 8
+    assert account_headers == []
     assert all(auth == "Bearer test-only" for _, auth, _ in calls)
     assert all(body["model"] == "served-model" for _, _, body in calls[1:])
     assert "Test Name" in next(tmp_path.rglob("output.csv")).read_text(encoding="utf-8")
